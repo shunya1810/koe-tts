@@ -1,0 +1,2 @@
+# Preserve unified diffs byte-for-byte, including context prefixes.
+patches/*.patch -text -whitespace

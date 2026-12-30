@@ -1,0 +1,14 @@
+{
+  "qwentts": {
+    "url": "https://github.com/ServeurpersoCom/qwentts.cpp",
+    "rev": "f7e9ad57e01b2fb6a3f55785d683e09a19cc0153"
+  },
+  "ggml": {
+    "url": "https://github.com/ServeurpersoCom/ggml.git",
+    "rev": "9b044a1dabb929ba14444fab3fdff5ddebe067ee"
+  },
+  "model": {
+    "url": "https://huggingface.co/SakanaAI/longtail-tts",
+    "rev": "3b3882787e4ca1bf8ee3d2768d42c7f34fcd37b2"
+  }
+}

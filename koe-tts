@@ -1,0 +1,4 @@
+#!/usr/bin/env python3
+from koe_tts.cli import main
+
+main()

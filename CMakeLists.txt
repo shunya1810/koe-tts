@@ -1,0 +1,40 @@
+cmake_minimum_required(VERSION 3.21)
+project(koe-tts LANGUAGES C CXX)
+set(CMAKE_CXX_STANDARD 17)
+if(APPLE)
+    enable_language(OBJC OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 17)
+endif()
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(GGML_METAL ON CACHE BOOL "" FORCE)
+set(GGML_METAL_EMBED_LIBRARY ON CACHE BOOL "" FORCE)
+set(UPSTREAM "${CMAKE_SOURCE_DIR}/vendor/qwentts.cpp")
+set(GGML_SOURCE_DIR "${UPSTREAM}/ggml" CACHE PATH "" FORCE)
+add_subdirectory("${UPSTREAM}" qwen EXCLUDE_FROM_ALL)
+add_executable(koe-tts-engine native/main.cpp)
+target_link_libraries(koe-tts-engine PRIVATE qwen-core)
+add_executable(koe-tokenize native/tokenize.cpp)
+target_link_libraries(koe-tokenize PRIVATE qwen-core)
+
+target_include_directories(qwen-core PRIVATE "${CMAKE_BINARY_DIR}/qwen" "${UPSTREAM}")
+if(LOCAL_MIXED)
+    add_executable(mixed "${LOCAL_MIXED}")
+    add_dependencies(mixed version)
+    target_include_directories(mixed PRIVATE "${CMAKE_BINARY_DIR}/qwen" "${UPSTREAM}/src" "${UPSTREAM}")
+    target_link_libraries(mixed PRIVATE ggml)
+endif()
+target_include_directories(quantize PRIVATE "${CMAKE_BINARY_DIR}/qwen" "${UPSTREAM}/src" "${UPSTREAM}")
+
+
+# The pinned pipeline floors the KV cache at 512. Allow 384 for the 8 GB profile.
+# Keep the checkout identical to the upstream + research patch for repeat builds.
+set(PIPELINE "${UPSTREAM}/src/pipeline-tts.cpp")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PIPELINE}")
+file(READ "${PIPELINE}" PIPELINE_CODE)
+string(REPLACE "if (req < 512) req = 512;" "if (req < 384) req = 384;"
+       PIPELINE_CODE "${PIPELINE_CODE}")
+string(REPLACE "clamped to [512, 4096]" "clamped to [384, 4096]"
+       PIPELINE_CODE "${PIPELINE_CODE}")
+file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/pipeline-tts.cpp" CONTENT "${PIPELINE_CODE}" @ONLY)
+set_source_files_properties("${PIPELINE}" TARGET_DIRECTORY qwen-core PROPERTIES HEADER_FILE_ONLY TRUE)
+target_sources(qwen-core PRIVATE "${CMAKE_BINARY_DIR}/pipeline-tts.cpp")
