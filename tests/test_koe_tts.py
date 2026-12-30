@@ -17,12 +17,12 @@ from koe_tts import book, hardware, server
 class Profiles(unittest.TestCase):
     def test_presets(self):
         for chip, gb, preset, batch, seq, threads, rss, free in [
-            ("M1", 8, "F", 16, 384, 2, 5.2, 10),
-            ("M1 Pro", 16, "Q8", 64, 512, 4, 12, 20),
-            ("M2", 16, "Q8", 64, 512, 4, 12, 20),
-            ("M4", 16, "BF16", 64, 512, 4, 12, 20),
-            ("M4 Max", 32, "BF16", 64, 768, 6, 22.4, 20),
-            ("M5", 64, "BF16", 64, 768, 6, 24, 20),
+            ("M1", 8, "F", 16, 384, 2, 5.2, 4),
+            ("M1 Pro", 16, "Q8", 64, 512, 4, 12, 4),
+            ("M2", 16, "Q8", 64, 512, 4, 12, 4),
+            ("M4", 16, "BF16", 64, 512, 4, 12, 4),
+            ("M4 Max", 32, "BF16", 64, 768, 6, 22.4, 4),
+            ("M5", 64, "BF16", 64, 768, 6, 24, 4),
         ]:
             p = hardware.profile("Apple " + chip, gb, 8)
             self.assertEqual(

@@ -27,7 +27,7 @@ def profile(chip, ram_gb, p_cores):
         book_max_seq=seq,
         ane_cpu_threads=min(threads, p_cores),
         rss_limit_gb=rss,
-        min_free_gb=10 if ram_gb <= 10 else 20,
+        min_free_gb=4,
     )
 
 
