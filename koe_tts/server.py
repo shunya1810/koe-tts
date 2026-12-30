@@ -22,6 +22,7 @@ from pathlib import Path
 
 from . import audio, book
 from .hardware import HW
+from .normalize import normalize_japanese
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / "models"
@@ -97,7 +98,7 @@ def clean_env(max_seq=SPEAK_MAX_SEQ, extra=None):
     return env
 
 
-def sanitize(payload, limit=MAX_LENGTH):
+def sanitize(payload, limit=MAX_LENGTH, normalize=True):
     if type(payload) is not dict or not isinstance(payload.get("text"), str):
         raise ValueError
     preset = payload.get("preset")
@@ -110,7 +111,13 @@ def sanitize(payload, limit=MAX_LENGTH):
     # Do not allow control tokens to alter the prompt.
     if not value or "\x00" in value or "<|" in value or "|>" in value:
         raise ValueError
-    parts = list(book.utterances(payload["text"]))
+    use_norm = (
+        normalize
+        and payload.get("normalize", True) is not False
+        and os.environ.get("KOE_NO_NORMALIZE", "0") != "1"
+    )
+    source = normalize_japanese(payload["text"]) if use_norm else payload["text"]
+    parts = list(book.utterances(source))
     if not parts:
         raise ValueError
     return ("\n".join(parts) + "\n").encode("utf-8"), preset
@@ -428,7 +435,14 @@ class LocalUI(BaseHTTPRequestHandler):
             key = req.get("model", "longtail-tts").upper()
             if key == "LONGTAIL-TTS":
                 key = next(iter(available()), HW["preset"])
-            data, key = sanitize(dict(text=req["input"], preset=key), 4096)
+            data, key = sanitize(
+                dict(
+                    text=req["input"],
+                    preset=key,
+                    normalize=req.get("normalize", True),
+                ),
+                4096,
+            )
         except (KeyError, ValueError, AttributeError, RecursionError):
             return self.reject(
                 400, "Check model, input (1–4096 characters), voice and response_format"

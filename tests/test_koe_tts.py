@@ -11,7 +11,7 @@ from http.client import HTTPConnection
 from pathlib import Path
 from unittest.mock import patch
 
-from koe_tts import book, hardware, server
+from koe_tts import book, hardware, normalize, server
 
 
 class Profiles(unittest.TestCase):
@@ -37,6 +37,40 @@ class Profiles(unittest.TestCase):
                 (preset, batch, seq, threads, rss, free),
             )
         self.assertEqual(hardware.profile("M4", 32, 3)["ane_cpu_threads"], 3)
+
+
+class Normalization(unittest.TestCase):
+    def test_japanese_mixed_english_and_paths(self):
+        sample = (
+            "Python 3.9 以降（Command Line Tools または Homebrew）が必要です。\n"
+            "./scripts/setup.sh --download-models を実行します。models/ 内の bf16、q8、policy-F。\n"
+            "talker.gguf と codec.gguf を ~/Library/Application Support/koe-tts/models/ にコピー。\n"
+            "Option + Shift + Space で開始。"
+        )
+        out = normalize.normalize_japanese(sample)
+        self.assertIn("パイソン 3点9 以降", out)
+        self.assertIn("コマンドラインツールズ", out)
+        self.assertIn("ホームブルー", out)
+        self.assertIn("ビーエフ16", out)
+        self.assertIn("キュー8", out)
+        self.assertIn("ポリシー エフ", out)
+        self.assertIn("トーカー ドット ジーガーフ", out)
+        self.assertIn("オプション プラス シフト プラス スペース", out)
+        self.assertNotIn("/", out)
+        self.assertNotIn("--", out)
+        self.assertNotRegex(out, r"[A-Za-z]")
+
+    def test_pure_english_untouched(self):
+        en = "Hello, Python 3.9 and Homebrew work great."
+        self.assertEqual(normalize.normalize_japanese(en), en)
+
+    def test_divider_and_user_dict(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = Path(tmp) / "dict.json"
+            p.write_text(json.dumps({"SakanaAI": "サカナエーアイ"}), encoding="utf-8")
+            with patch.dict(os.environ, {"KOE_TTS_DICT": str(p)}):
+                out = normalize.normalize_japanese("======\nSakanaAI の ──モデル")
+            self.assertEqual(out, "サカナエーアイ の、モデル")
 
 
 class Narration(unittest.TestCase):

@@ -14,6 +14,7 @@ from array import array
 from concurrent.futures import ThreadPoolExecutor
 
 from .hardware import HW
+from .normalize import normalize_japanese
 
 LIMIT = 500_000
 SPAN = 150
@@ -156,10 +157,13 @@ class Book:
     def start(self, text, key, command, env, lock, stop):
         settings = os.environ if env is None else env
         pack_target = int(settings.get("KOE_PACK_TARGET", PACK_TARGET))
-        parts = list(packed_utterances(text, pack_target))
+        use_norm = str(settings.get("KOE_NO_NORMALIZE", "0")) != "1"
+        source = normalize_japanese(text) if use_norm else text
+        parts = list(packed_utterances(source, pack_target))
         if not parts:
             raise ValueError
-        prefix = f"v3/p{pack_target}/" if pack_target > 0 else "v2/"
+        norm_tag = "n1/" if use_norm else ""
+        prefix = f"v4/{norm_tag}p{pack_target}/" if pack_target > 0 else f"v2/{norm_tag}"
         name = hashlib.sha256((prefix + key + "/" + text).encode()).hexdigest()[:24]
         self.folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         path = self.folder / (name + (".mp3" if LAME else ".pcm"))

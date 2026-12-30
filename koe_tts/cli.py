@@ -2,6 +2,7 @@ import argparse
 import errno
 import json
 import math
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -35,6 +36,7 @@ def main():
         cmd.add_argument("--min-free-gb", type=float, default=HW["min_free_gb"])
     for cmd in (speak, long):
         cmd.add_argument("--preset", type=str.upper, choices=app.PRESETS)
+        cmd.add_argument("--no-normalize", action="store_true")
     args = parser.parse_args()
     if not all(
         math.isfinite(x) and x >= 0 for x in (args.max_rss_gb, args.min_free_gb)
@@ -67,7 +69,9 @@ def main():
         app.check_ready(key)
         args.o.parent.mkdir(parents=True, exist_ok=True)
         if args.action == "speak":
-            data, key = app.sanitize(dict(text=args.text, preset=key), 4096)
+            data, key = app.sanitize(
+                dict(text=args.text, preset=key, normalize=not args.no_normalize), 4096
+            )
             result = subprocess.run(
                 [*app.GUARD, app.RUNNER, *app.model_files(key), "0.08", "--pcm"],
                 env=app.clean_env(),
@@ -82,7 +86,12 @@ def main():
             if not 1 <= args.batch <= 128:
                 parser.error("--batch must be 1..128")
             manuscript = args.input.read_text(encoding="utf-8-sig")
-            app.sanitize(dict(text=manuscript, preset=key), book.LIMIT)
+            if args.no_normalize:
+                os.environ["KOE_NO_NORMALIZE"] = "1"
+            app.sanitize(
+                dict(text=manuscript, preset=key, normalize=not args.no_normalize),
+                book.LIMIT,
+            )
             target = args.o if book.LAME else args.o.with_suffix(".m4a")
             if target.suffix.lower() != (".mp3" if book.LAME else ".m4a"):
                 parser.error("Use .mp3 for LAME")
