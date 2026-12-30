@@ -28,7 +28,11 @@ WORK = ROOT / "models"
 HOST = "127.0.0.1"
 PORT = 8733
 ORIGIN = f"http://{HOST}:{PORT}"
-RUNNER = ROOT / "build/koe-tts-engine"
+BUNDLED = ROOT.name == "Resources" and ROOT.parent.name == "Contents"
+ENGINE = ROOT.parent / "MacOS" if BUNDLED else ROOT / "build"
+RUNNER = Path(os.getenv("KOE_TTS_ENGINE", ENGINE / "koe-tts-engine"))
+WEB = Path(os.getenv("KOE_TTS_WEB_DIR", ROOT / "web"))
+SUPPORT = Path.home() / "Library/Application Support/koe-tts" if BUNDLED else ROOT
 PRESETS = {"BF16": "bf16", "Q8": "q8", "F": "policy-F"}
 BOOK_BATCH = dict.fromkeys(PRESETS, HW["book_batch"])
 BOOK_MAX_SEQ = str(HW["book_max_seq"])
@@ -48,7 +52,7 @@ LOCK = threading.Lock()
 STOP = threading.Event()
 FRAME_SIZE = 1920 * 4
 MAX_LENGTH = book.SPAN
-BOOK = book.Book(ROOT / "output/narration")
+BOOK = book.Book(SUPPORT / "output/narration")
 
 
 def available():
@@ -84,7 +88,7 @@ def clean_env(max_seq=SPEAK_MAX_SEQ, extra=None):
     env = {
         k: v for k, v in os.environ.items() if not k.startswith(("GGML_", "KOE_API_"))
     }
-    env["KOE_CACHE"] = str(ROOT / "build/ane-cache")
+    env["KOE_CACHE"] = str(SUPPORT / "build/ane-cache")
     if max_seq:
         env.setdefault("KOE_MAX_SEQ_LEN", str(max_seq))
     if extra:
@@ -486,7 +490,7 @@ class LocalUI(BaseHTTPRequestHandler):
             mime = "text/plain"
         elif self.path in ASSETS:
             filename, mime = ASSETS[self.path]
-            body = (ROOT / "web" / filename).read_bytes()
+            body = (WEB / filename).read_bytes()
             if self.path == "/":
                 body = body.replace(b"__PAGE_TOKEN__", TOKEN.encode()).replace(
                     b"__PRESETS__", ",".join(available()).encode()

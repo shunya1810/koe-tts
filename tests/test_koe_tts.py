@@ -143,6 +143,13 @@ class HTTP(unittest.TestCase):
         self.assertEqual(self.call("/progress", {}, **headers)[0], 200)
         self.assertEqual(self.call("/", Host="invalid.example")[0], 403)
 
+    def test_custom_web_directory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)
+            (path / "index.html").write_bytes(b"bundled studio")
+            with patch.object(server, "WEB", path):
+                self.assertEqual(self.call("/"), (200, b"bundled studio"))
+
     def test_health_and_models(self):
         self.assertEqual(self.call("/ping"), (200, b"koe-tts-v1"))
         self.assertNotIn(b"__PAGE_TOKEN__", self.call("/")[1])

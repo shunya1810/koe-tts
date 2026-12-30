@@ -28,6 +28,7 @@ def main():
     long.add_argument("--batch", type=int, default=HW["book_batch"])
     doctor = sub.add_parser("doctor")
     for cmd in (serve, speak, long, doctor):
+        cmd.add_argument("--engine-path", type=Path, default=app.RUNNER)
         cmd.add_argument("--models-dir", type=Path, default=app.WORK)
         cmd.add_argument("--output-dir", type=Path, default=app.BOOK.folder)
         cmd.add_argument("--max-rss-gb", type=float, default=HW["rss_limit_gb"])
@@ -39,6 +40,7 @@ def main():
         math.isfinite(x) and x >= 0 for x in (args.max_rss_gb, args.min_free_gb)
     ):
         parser.error("Memory and disk limits must be finite nonnegative numbers")
+    app.RUNNER = args.engine_path.resolve()
     app.WORK = args.models_dir.resolve()
     app.BOOK.folder = args.output_dir.resolve()
     HW.update(rss_limit_gb=args.max_rss_gb, min_free_gb=args.min_free_gb)
@@ -114,3 +116,7 @@ def main():
         sys.exit(str(exc))
     except (ValueError, RuntimeError, subprocess.SubprocessError) as exc:
         sys.exit(str(exc) or "Invalid input")
+
+
+if __name__ == "__main__":
+    main()

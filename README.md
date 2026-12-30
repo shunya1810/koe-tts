@@ -6,6 +6,22 @@ Local Japanese speech synthesis for Apple Silicon. Use the browser studio, CLI o
 
 **モデルの利用条件**　Sakana AI の LongTail-TTS には非商用ライセンスが適用されます。モデル、内蔵話者、変換後の重み、生成音声を利用する前に、用途と配布条件を確認してください。商用利用には別途許諾が必要です。[ライセンス全文](https://huggingface.co/SakanaAI/longtail-tts/blob/3b3882787e4ca1bf8ee3d2768d42c7f34fcd37b2/LICENSE) · [帰属表示](https://huggingface.co/SakanaAI/longtail-tts/blob/main/NOTICE)
 
+## メニューバーアプリ · Koe TTS.app
+
+Apple Silicon、macOS 14 以降、Command Line Tools または Homebrew の Python 3.9 以降が必要です。音声合成エンジンとスタジオはアプリに同梱しています。
+
+1. DMG を開き、Koe TTS.app を「アプリケーション」にドラッグします。開発者署名・公証のないビルドです。入手元を確認し、Gatekeeper が初回起動をブロックした場合は `xattr -cr "/Applications/Koe TTS.app"` を実行します。
+2. 下の Quickstart でモデルを用意し、メニューの「モデルフォルダを開く」から `~/Library/Application Support/koe-tts/models/` に使う精度のフォルダを配置します。例として `cp -RL models/q8 "$HOME/Library/Application Support/koe-tts/models/"` でリンク先の重みもコピーできます。アプリは `KOE_TTS_MODELS_DIR`、このフォルダ、ビルド元の `models/` の順に探します。
+3. テキストを選択し、**⌥⇧Space** で先頭 1,500 文字までを読み上げます。生成中・再生中にもう一度押すと停止します。選択範囲の取得には「システム設定」→「プライバシーとセキュリティ」→「アクセシビリティ」で Koe TTS を許可してください。未許可時や選択がないときはクリップボードの文字列を使います。
+
+メニューで合成精度とショートカット（⌃⇧Space に変更可能）を選べます。アプリは [スタジオ](http://127.0.0.1:8733/) と音声 API をローカルで起動します。既存サーバーを再利用するときは `--api` を付けて起動してください。アプリを終了すると、自分で起動したサーバーだけを停止します。
+
+ソースからは `./scripts/build_app.sh` で `dist/Koe TTS.app` を、`./scripts/package_dmg.sh` でアプリと `dist/Koe-TTS-arm64.dmg` を作成できます。モデルは別途配置してください。
+
+## Homebrew
+
+CLI のインストールには `brew tap shunya1810/koe && brew install koe-tts` を使います。
+
 ## Quickstart
 
 macOS の Apple Silicon 環境で、Command Line Tools、CMake 3.21 以上、Git、Python 3.9 以上を使います。クローンするには、シェル変数 `REPOSITORY_URL` にこのリポジトリの URL を設定してください。MP3 が必要な場合は LAME をインストールしてください。Homebrew では `brew install cmake lame` で両方を準備できます。
