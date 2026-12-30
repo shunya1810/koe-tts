@@ -20,21 +20,28 @@ Apple Silicon、macOS 14 以降、Command Line Tools または Homebrew の Pyth
 
 ## Homebrew
 
-CLI のインストールには `brew tap shunya1810/koe && brew install koe-tts` を使います。
+```bash
+brew tap shunya1810/koe
+brew trust shunya1810/koe   # Homebrew 7 以降でサードパーティ Tap を信頼する場合
+brew install shunya1810/koe/koe-tts
+
+# メニューバーアプリ（DMG）を入れる場合
+brew install --cask shunya1810/koe/koe-tts
+```
 
 ## Quickstart
 
-macOS の Apple Silicon 環境で、Command Line Tools、CMake 3.21 以上、Git、Python 3.9 以上を使います。クローンするには、シェル変数 `REPOSITORY_URL` にこのリポジトリの URL を設定してください。MP3 が必要な場合は LAME をインストールしてください。Homebrew では `brew install cmake lame` で両方を準備できます。
+macOS の Apple Silicon 環境で、Command Line Tools、CMake 3.21 以上、Git、Python 3.9 以上を使います。MP3 が必要な場合は LAME をインストールしてください。Homebrew では `brew install cmake lame` で両方を準備できます。
 
 ```bash
-git clone "$REPOSITORY_URL" koe-tts
+git clone https://github.com/shunya1810/koe-tts.git
 cd koe-tts
 ./scripts/setup.sh --download-models
 ./koe-tts doctor
 ./koe-tts serve --open
 ```
 
-初回は表示されたリンクでライセンスを確認し、同意する場合は `yes` を入力します。変換用の Python 仮想環境を `build/conversion/` に作成し、固定リビジョンのモデルを取得して BF16・Q8・F に変換します。自動化では内容に同意した場合に限り `--accept-license` を追加できます。変換時は元の重み、中間ファイル、3 種類のモデルを保存します。変換後にも 20 GB（メモリ 10 GB 以下では 10 GB）の空きが必要です。
+初回は表示されたリンクでライセンスを確認し、同意する場合は `yes` を入力します。変換用の Python 仮想環境を `build/conversion/` に作成し、固定リビジョンのモデルを取得して BF16・Q8・F に変換します。自動化では内容に同意した場合に限り `--accept-license` を追加できます。変換時は元の重み、中間ファイル、3 種類のモデルを保存します。実行時の既定の空き容量ガードは 4 GB です（`--min-free-gb` で変更可能）。
 
 変換済みモデルを使う場合は `./scripts/setup.sh --no-models` でビルドします。引数なしでも同じ動作です。各ディレクトリに `talker.gguf` と `codec.gguf` を置きます。
 
