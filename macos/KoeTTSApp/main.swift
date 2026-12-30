@@ -34,7 +34,17 @@ final class Reader: NSObject, NSApplicationDelegate, NSMenuDelegate, AVAudioPlay
             return noErr
         }, 1, &event, nil, nil)
         bind()
-        refresh()
+        hud.show("Koe TTS を起動中…", brief: false)
+        Task { @MainActor in
+            let ready = await server.ensure()
+            if request == nil { update(ready ? "待機中" : server.error) }
+            hud.show(ready ? "Koe TTS 待機中 · メニューバー / " + shortcut : server.error, brief: true)
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        studio()
+        return true
     }
 
     func refresh() {
